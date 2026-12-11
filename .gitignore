@@ -221,3 +221,17 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# NutriVision local artifacts
+.env.*
+!.env.example
+uploads/
+*.db
+*.db-*
+*.sqlite3
+*.sqlite3-*
+node_modules/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
