@@ -1,10 +1,13 @@
 from fastapi import FastAPI
+from app.image_routes import router as image_router
 
 app = FastAPI(
     title="NutriVision AI",
     description="Food recognition and estimated nutrition analysis",
     version="0.1.0",
 )
+
+app.include_router(image_router)
 
 @app.get("/")
 def root():
