@@ -4,7 +4,7 @@ AI-powered food recognition and estimated nutrition analysis platform. Project 2
 
 ## Current status
 
-Day 14: FastAPI foundation and image preprocessing endpoint with validation, resizing and metadata removal. Food recognition, nutrient lookup, portion estimation and meal tracking are planned, not implemented.
+Day 15: image preprocessing and local Food-101 classification API. Nutrient lookup, portion estimation and meal tracking are planned, not implemented.
 
 ## Local setup (Windows CMD)
 
@@ -33,4 +33,14 @@ POST /api/v1/images/preprocess with multipart field `file`. Supported decoded fo
 
 Errors: 415 unsupported or mismatched MIME, 413 oversized file, 422 invalid image or missing upload. Multipart parsing can spool temporary files before the endpoint runs; production deployments need request-body limits and concurrency controls at the ingress. Metadata removal does not anonymize visible image content.
 
-Use Swagger /docs to upload a synthetic or licensed food image. Run `python -m pytest -v` from backend after installing updated requirements. Food recognition is not implemented yet.
+Use Swagger /docs to upload a synthetic or licensed food image. Run `python -m pytest -v` from backend after installing updated requirements. Food recognition is available through the separate classification endpoint below.
+
+## Food recognition (Day 15)
+
+POST /api/v1/foods/classify?top_k=5 with multipart field file. The same image validation pipeline runs before inference. The classifier uses nateraw/food (Food-101), Transformers and PyTorch on CPU, with lazy model loading, in-process caching and serialized inference. The first request requires internet access to download model weights; subsequent requests reuse the local cache. Only safetensors weights are accepted, and remote custom code is disabled. If compatible weights or dependencies are unavailable, the endpoint returns 503. Model availability and actual inference must be verified locally.
+
+For a CPU-only Windows environment, install compatible torch and torchvision wheels first using `python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu`, then install backend requirements.
+
+Scores range from 0 to 1 and are softmax scores across the model's fixed food classes, not calibrated correctness probabilities. This is single-image classification, not detection of multiple ingredients or reliable rejection of non-food images. It cannot infer portion weight, calories or allergens. Confirm predictions manually. No image is sent to an external inference service. Model downloads are separate from image processing.
+
+Run pytest from backend; classification route tests mock inference and require no model download. Test real inference separately in Swagger with a licensed food photograph. Model revision pinning, license review and production resource controls remain pending.
