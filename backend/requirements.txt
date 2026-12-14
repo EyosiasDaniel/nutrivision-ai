@@ -4,3 +4,7 @@ pytest>=8,<10
 httpx>=0.28,<1
 Pillow>=12.1.1,<14
 python-multipart>=0.0.22,<1
+torch>=2.6,<3
+transformers>=4.48,<6
+torchvision>=0.21,<1
+safetensors>=0.5,<1
