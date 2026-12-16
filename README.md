@@ -4,7 +4,7 @@ AI-powered food recognition and estimated nutrition analysis platform. Project 2
 
 ## Current status
 
-Day 15: image preprocessing and local Food-101 classification API. Nutrient lookup, portion estimation and meal tracking are planned, not implemented.
+Day 16: image preprocessing, local Food-101 classification and optional external multimodal meal analysis. Nutrient lookup, portion estimation and meal tracking are planned, not implemented.
 
 ## Local setup (Windows CMD)
 
@@ -17,7 +17,7 @@ python -m pytest -v
 python -m uvicorn app.main:app --reload
 ```
 
-Open http://127.0.0.1:8000/docs or GET /api/v1/health. No API key is required.
+Open http://127.0.0.1:8000/docs or GET /api/v1/health. No API key is required for local endpoints; external meal analysis requires one.
 
 ## Planned milestones
 
@@ -44,3 +44,11 @@ For a CPU-only Windows environment, install compatible torch and torchvision whe
 Scores range from 0 to 1 and are softmax scores across the model's fixed food classes, not calibrated correctness probabilities. This is single-image classification, not detection of multiple ingredients or reliable rejection of non-food images. It cannot infer portion weight, calories or allergens. Confirm predictions manually. No image is sent to an external inference service. Model downloads are separate from image processing.
 
 Run pytest from backend; classification route tests mock inference and require no model download. Test real inference separately in Swagger with a licensed food photograph. Model revision pinning, license review and production resource controls remain pending.
+
+## Multimodal meal analysis (Day 16)
+
+POST /api/v1/foods/analyze with multipart file and consent_to_external_processing=true. Consent defaults to false; only the literal string true is accepted. The validated, resized, metadata-stripped JPEG is sent to OpenAI for structured observations of distinct foods, visible ingredients, possible ingredients and uncertainty. No filename or original metadata is sent. Visible content may still contain personal information. No intentional local image persistence; provider data handling remains subject to provider policies. Requests set store=false, which is not a guarantee of zero retention.
+
+Copy .env.example to .env in the repository root, set OPENAI_API_KEY and optionally OPENAI_VISION_MODEL (default gpt-4o-mini). Never commit secrets. External inference incurs separate API charges. Local classification remains available without an API key. Errors: 422 missing consent or invalid input, 503 missing configuration or provider rate limit, 504 timeout, 502 failed or inconsistent provider output. No automatic retries.
+
+Observations are not verified ingredients, allergen checks, weights or nutrient measurements. Confirm foods manually before nutrition lookup. Tests mock external inference and do not incur charges. Real model compatibility and live inference require separate verification. Public deployment requires authentication, rate limits, spending controls and privacy review.
