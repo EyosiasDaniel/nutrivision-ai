@@ -4,7 +4,7 @@ AI-powered food recognition and estimated nutrition analysis platform. Project 2
 
 ## Current status
 
-Day 16: image preprocessing, local Food-101 classification and optional external multimodal meal analysis. Nutrient lookup, portion estimation and meal tracking are planned, not implemented.
+Day 17: image preprocessing, local and external recognition, and USDA nutrition reference lookup. Portion estimation and meal tracking are planned, not implemented.
 
 ## Local setup (Windows CMD)
 
@@ -52,3 +52,14 @@ POST /api/v1/foods/analyze with multipart file and consent_to_external_processin
 Copy .env.example to .env in the repository root, set OPENAI_API_KEY and optionally OPENAI_VISION_MODEL (default gpt-4o-mini). Never commit secrets. External inference incurs separate API charges. Local classification remains available without an API key. Errors: 422 missing consent or invalid input, 503 missing configuration or provider rate limit, 504 timeout, 502 failed or inconsistent provider output. No automatic retries.
 
 Observations are not verified ingredients, allergen checks, weights or nutrient measurements. Confirm foods manually before nutrition lookup. Tests mock external inference and do not incur charges. Real model compatibility and live inference require separate verification. Public deployment requires authentication, rate limits, spending controls and privacy review.
+
+## Nutrition reference lookup (Day 17)
+
+Obtain a USDA FoodData Central API key at https://fdc.nal.usda.gov/api-key-signup and add USDA_API_KEY to the root .env (do not overwrite existing credentials). No new Python dependencies are needed.
+
+- GET /api/v1/nutrition/search?q=rice&limit=10 returns candidate descriptions and FDC IDs.
+- GET /api/v1/nutrition/foods/{fdc_id} returns source-linked energy and macronutrients per 100 grams.
+
+Search uses USDA ranking; users must select the correct food and preparation. Only Foundation, SR Legacy and Survey (FNDDS) generic food records are supported; branded records are excluded. Nutrients are selected by USDA nutrient IDs and units; missing or invalid values are null, not zero. Energy prefers nutrient 1008 then 2048 and 2047 in kcal. No automatic portion inference or AI-generated nutrition values. Reference values vary with preparation and composition.
+
+Successful normalized responses are cached in memory for 15 minutes, up to 128 entries per process. Search terms and FDC IDs are sent to USDA, not photos. Avoid entering personal information in search. Provider errors map to 404, 502, 503 or 504. Tests use mocked responses; live USDA integration remains to be verified. Public deployment needs authentication and rate limits.
