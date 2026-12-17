@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from app.image_routes import router as image_router
 from app.classification_routes import router as classification_router
 from app.vision_routes import router as vision_router
+from app.nutrition_routes import router as nutrition_router
 
 app = FastAPI(
     title="NutriVision AI",
@@ -12,6 +13,7 @@ app = FastAPI(
 app.include_router(image_router)
 app.include_router(classification_router)
 app.include_router(vision_router)
+app.include_router(nutrition_router)
 
 @app.get("/")
 def root():
