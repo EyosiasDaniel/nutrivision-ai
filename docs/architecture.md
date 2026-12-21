@@ -2,7 +2,7 @@
 
 Planned modular monolith: React/TypeScript client → FastAPI → image validation and preprocessing → food recognition → nutrition lookup → portion estimation → opt-in meal history.
 
-Day 18 implements the API foundation, image preprocessing, local and optional external recognition, USDA reference lookup and deterministic portion-based nutrition calculations. Persistence and the frontend remain planned.
+Day 19 implements the API foundation, image preprocessing, local and optional external recognition, USDA reference lookup, deterministic portion calculations and opt-in SQLite history. Insights and the frontend remain planned.
 
 ## Data and safety boundaries
 
@@ -17,3 +17,9 @@ Day 18 implements the API foundation, image preprocessing, local and optional ex
 ## Meal nutrition flow
 
 User-confirmed food IDs and gram amounts → request validation → USDA reference resolution (one lookup per distinct ID) → per-portion nutrient scaling → totals and explicit missing-value reporting. Source references are retained in the response for traceability. Totals are unknown for any nutrient missing from a portion. No user meals are persisted by this endpoint; the existing cache holds reference data only.
+
+## Local persistence
+
+The calculation endpoint remains stateless. The separate history router requires both local feature enablement and explicit save consent on write requests. A service calculates the nutrition snapshot before a parameterized SQLite insert or update; reads use persisted snapshots without external calls. The meals table stores UUID, label, UTC consumption/creation/update timestamps and the validated nutrition JSON. An index supports descending consumption-time pagination.
+
+SQLite connections are short-lived, transactions commit or roll back automatically, and missing values remain null in stored snapshots. No photos or keys are persisted. This is a single-user, local-only prototype with no authentication or encryption; do not expose its history endpoints publicly. Future deployment requires per-user access controls and a retention/privacy policy.
