@@ -4,7 +4,7 @@ AI-powered food recognition and estimated nutrition analysis platform. Project 2
 
 ## Current status
 
-Day 17: image preprocessing, local and external recognition, and USDA nutrition reference lookup. Portion estimation and meal tracking are planned, not implemented.
+Day 18: image preprocessing, food recognition, USDA reference lookup and portion-based meal nutrition calculations. Meal history and dashboard are planned.
 
 ## Local setup (Windows CMD)
 
@@ -63,3 +63,24 @@ Obtain a USDA FoodData Central API key at https://fdc.nal.usda.gov/api-key-signu
 Search uses USDA ranking; users must select the correct food and preparation. Only Foundation, SR Legacy and Survey (FNDDS) generic food records are supported; branded records are excluded. Nutrients are selected by USDA nutrient IDs and units; missing or invalid values are null, not zero. Energy prefers nutrient 1008 then 2048 and 2047 in kcal. No automatic portion inference or AI-generated nutrition values. Reference values vary with preparation and composition.
 
 Successful normalized responses are cached in memory for 15 minutes, up to 128 entries per process. Search terms and FDC IDs are sent to USDA, not photos. Avoid entering personal information in search. Provider errors map to 404, 502, 503 or 504. Tests use mocked responses; live USDA integration remains to be verified. Public deployment needs authentication and rate limits.
+
+## Portion-based meal calculation (Day 18)
+
+POST /api/v1/nutrition/meal accepts one to ten manually selected foods with user-entered weights in grams. Use the nutrition search endpoint to select an FDC ID matching the actual preparation, then enter the measured quantity.
+
+Example request (replace the illustrative FDC IDs with IDs returned by search):
+
+```json
+{
+  "items": [
+    {"fdc_id": 123, "grams": 150},
+    {"fdc_id": 456, "grams": 75}
+  ]
+}
+```
+
+The service resolves each distinct ID once through the existing USDA lookup and scales each reference nutrient by grams / 100. Repeated IDs count as separate portions. The response includes each portion's original reference, source URL, estimated nutrients, combined mass, meal totals and missing nutrient names. Displayed nutrient values are rounded to two decimal places after calculations; totals use unrounded amounts and can differ slightly from sums of displayed portions. A missing nutrient in any portion makes that nutrient's meal total null; a true zero remains zero.
+
+Weights must be positive finite numbers at most 10,000 grams per item; this and the ten-item limit are API resource/validation bounds, not serving recommendations. No automatic weight inference, dietary targets, or meal storage. Only food IDs, not weights or photos, are needed by USDA. Invalid requests return 422; provider failures return their existing status without a partial meal result. A USDA key is required for live lookup, but the automated tests use synthetic data and mock the provider. No new dependencies.
+
+From backend, run `python -m unittest discover -s tests -p test_meal_nutrition.py -v` for focused offline tests or `python -m pytest -v` for the entire suite. To manually verify, search for foods in Swagger and submit their IDs and gram amounts to the meal endpoint.
