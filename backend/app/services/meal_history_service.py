@@ -1,5 +1,6 @@
 """CRUD operations for server-calculated nutrition snapshots."""
-from datetime import datetime, timezone
+from __future__ import annotations
+from datetime import date, datetime, time, timedelta, timezone
 from pathlib import Path
 from uuid import UUID, uuid4
 
@@ -8,6 +9,13 @@ from pydantic import ValidationError
 from app.core.database import connect, HistoryUnavailable
 from app.schemas.meal_history import MealHistoryPage, SavedMeal, SaveMealRequest
 from app.schemas.meal_nutrition import MealNutritionResult
+
+
+MAX_ANALYTICS_MEALS = 5000
+
+
+class HistoryRangeTooLarge(ValueError):
+    pass
 
 
 class MealNotFound(LookupError):
@@ -63,6 +71,20 @@ class MealHistoryStore:
                 meals=[_record(row) for row in rows[:limit]],
                 limit=limit, offset=offset, has_more=len(rows) > limit,
             )
+
+    def in_date_range(self, start: date, end: date) -> list[SavedMeal]:
+        """Select an inclusive range of UTC dates using an exclusive upper bound."""
+        lower = _utc(datetime.combine(start, time.min, tzinfo=timezone.utc))
+        upper = _utc(datetime.combine(end + timedelta(days=1), time.min, tzinfo=timezone.utc))
+        with connect(self.path) as db:
+            rows = db.execute(
+                "SELECT * FROM meals WHERE consumed_at >= ? AND consumed_at < ? "
+                "ORDER BY consumed_at, id LIMIT ?",
+                (lower, upper, MAX_ANALYTICS_MEALS + 1),
+            ).fetchall()
+            if len(rows) > MAX_ANALYTICS_MEALS:
+                raise HistoryRangeTooLarge("Too many saved meals; choose a shorter date range.")
+            return [_record(row) for row in rows]
 
     def update(self, meal_id: UUID, request: SaveMealRequest, nutrition: MealNutritionResult) -> SavedMeal:
         with connect(self.path) as db:

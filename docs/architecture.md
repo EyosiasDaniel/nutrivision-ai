@@ -2,7 +2,7 @@
 
 Planned modular monolith: React/TypeScript client → FastAPI → image validation and preprocessing → food recognition → nutrition lookup → portion estimation → opt-in meal history.
 
-Day 19 implements the API foundation, image preprocessing, local and optional external recognition, USDA reference lookup, deterministic portion calculations and opt-in SQLite history. Insights and the frontend remain planned.
+Day 20 adds read-only historical analytics to the existing image recognition, USDA lookup, portion calculation and opt-in SQLite history pipeline. The frontend remains planned.
 
 ## Data and safety boundaries
 
@@ -23,3 +23,7 @@ User-confirmed food IDs and gram amounts → request validation → USDA referen
 The calculation endpoint remains stateless. The separate history router requires both local feature enablement and explicit save consent on write requests. A service calculates the nutrition snapshot before a parameterized SQLite insert or update; reads use persisted snapshots without external calls. The meals table stores UUID, label, UTC consumption/creation/update timestamps and the validated nutrition JSON. An index supports descending consumption-time pagination.
 
 SQLite connections are short-lived, transactions commit or roll back automatically, and missing values remain null in stored snapshots. No photos or keys are persisted. This is a single-user, local-only prototype with no authentication or encryption; do not expose its history endpoints publicly. Future deployment requires per-user access controls and a retention/privacy policy.
+
+## Local analytics
+
+An indexed, bounded UTC time-range query selects saved meal snapshots. The analytics service groups records into dates, computes nullable recorded nutrient totals and counts how many meals contain each reference value. Empty dates and incomplete values remain unknown. Data-quality insights use deterministic rules; no external calls or dietary recommendations. The history feature flag also protects the analytics endpoint. Live records are read from SQLite on each request, and no analytics results are persisted.

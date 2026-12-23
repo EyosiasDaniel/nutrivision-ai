@@ -4,7 +4,7 @@ AI-powered food recognition and estimated nutrition analysis platform. Project 2
 
 ## Current status
 
-Day 19: image preprocessing, food recognition, USDA nutrition lookup, portion calculations and opt-in local SQLite meal history. Insights and dashboard are planned.
+Day 20: image preprocessing, food recognition, USDA nutrition lookup, portion calculations, opt-in SQLite history and historical analytics. The dashboard is planned.
 
 ## Local setup (Windows CMD)
 
@@ -111,3 +111,15 @@ The request must explicitly opt in to storage. Timestamps must include an offset
 SQLite is included with Python. The database is created lazily at .data/meal_history.sqlite3 in the repository root and ignored by Git, along with sidecar files. Saved records contain meal labels, timestamps, portion weights and source-linked nutrition estimates, not raw images or API keys. These records are sensitive local data; the database is not encrypted by this application. Delete removes the record from the active database (not backups or a guarantee of forensic erasure). Disabling history prevents access but does not delete existing records.
 
 Unknown UUIDs return 404; invalid inputs return 422; disabled or unavailable storage returns 503. Existing nutrition provider error statuses are preserved. For focused offline tests run `python -m unittest discover -s tests -p test_meal_history.py -v` from backend. Tests use temporary SQLite files and mock USDA. No new dependencies.
+
+## Historical meal analytics (Day 20)
+
+GET /api/v1/history/analytics?start_date=2026-12-01&end_date=2026-12-07
+
+History must be enabled locally as described above. The inclusive range is one to 31 UTC dates; timestamps are grouped by UTC, not the device's local timezone. The endpoint returns one entry per date, a range-level summary, recorded meal counts, nutrient data completeness counts and deterministic data-quality messages. It uses saved nutrition snapshots only, so no USDA lookup, external LLM or API key is needed to read existing records. Responses use Cache-Control: no-store.
+
+A nutrient total is null if there are no records or any included meal lacks that nutrient; known zero values stay zero. Unlogged days are not interpreted as zero intake. Range totals aggregate the stored meal estimates, which were previously rounded to two decimal places. Results describe saved records, not actual complete intake. Insights are local rules about missing data and record availability, not LLM output, nutritional adequacy assessments, dietary targets or recommendations.
+
+For bounded reads, ranges containing more than 5,000 meals return 422 instead of silently truncating. Invalid date ranges return 422; disabled/unavailable history returns 503. Changes and deletions are reflected on the next request. Do not expose local history or analytics publicly.
+
+Run `python -m unittest discover -s tests -p test_meal_analytics.py -v` from backend for offline tests using temporary SQLite storage and mocked USDA. No new Python dependencies.
