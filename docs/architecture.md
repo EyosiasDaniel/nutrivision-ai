@@ -2,7 +2,7 @@
 
 Planned modular monolith: React/TypeScript client → FastAPI → image validation and preprocessing → food recognition → nutrition lookup → portion estimation → opt-in meal history.
 
-Day 20 adds read-only historical analytics to the existing image recognition, USDA lookup, portion calculation and opt-in SQLite history pipeline. The frontend remains planned.
+Day 21 connects the existing image recognition, USDA lookup, portion calculation, opt-in SQLite history and read-only analytics services to a React/TypeScript dashboard.
 
 ## Data and safety boundaries
 
@@ -27,3 +27,7 @@ SQLite connections are short-lived, transactions commit or roll back automatical
 ## Local analytics
 
 An indexed, bounded UTC time-range query selects saved meal snapshots. The analytics service groups records into dates, computes nullable recorded nutrient totals and counts how many meals contain each reference value. Empty dates and incomplete values remain unknown. Data-quality insights use deterministic rules; no external calls or dietary recommendations. The history feature flag also protects the analytics endpoint. Live records are read from SQLite on each request, and no analytics results are persisted.
+
+## Frontend
+
+A React client uses typed request/response contracts, pure input validation and a same-origin Vite development/preview proxy to the loopback FastAPI server. User selections remain in component memory; the image preview uses a revocable object URL. Separate consent gates control external image analysis and local meal storage. Unknown nutrients remain unknown. History is loaded only on request, and the dashboard invalidates history/analytics after mutations. No browser-side API keys or persistent browser storage. This is a local-only prototype, not an authenticated public service.

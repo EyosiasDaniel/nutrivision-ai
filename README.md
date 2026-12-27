@@ -4,7 +4,7 @@ AI-powered food recognition and estimated nutrition analysis platform. Project 2
 
 ## Current status
 
-Day 20: image preprocessing, food recognition, USDA nutrition lookup, portion calculations, opt-in SQLite history and historical analytics. The dashboard is planned.
+Day 21: image preprocessing, food recognition, USDA lookup, portion calculations, opt-in SQLite history, historical analytics and a React dashboard. Interactive charts and deployment remain planned.
 
 ## Local setup (Windows CMD)
 
@@ -123,3 +123,18 @@ A nutrient total is null if there are no records or any included meal lacks that
 For bounded reads, ranges containing more than 5,000 meals return 422 instead of silently truncating. Invalid date ranges return 422; disabled/unavailable history returns 503. Changes and deletions are reflected on the next request. Do not expose local history or analytics publicly.
 
 Run `python -m unittest discover -s tests -p test_meal_analytics.py -v` from backend for offline tests using temporary SQLite storage and mocked USDA. No new Python dependencies.
+
+## React dashboard (Day 21)
+
+Start the backend on 127.0.0.1:8000. In a second CMD terminal, enter the frontend folder and run:
+
+```cmd
+npm ci
+npm test
+npm run build
+npm run dev
+```
+
+Open http://127.0.0.1:5173. Node 22.18+ is required. The dashboard supports optional local or consented external image recognition, USDA food search, measured portion entry, estimates with provenance, opt-in saving and viewing/deleting history, and date-range analytics summaries. The same-origin Vite proxy sends /api calls to the local backend; secrets remain in the backend .env. No new backend dependencies. No dietary targets or advice. History and analytics must remain local-only.
+
+See [frontend setup and smoke testing](frontend/README.md). Charts and Docker deployment are upcoming milestones.
